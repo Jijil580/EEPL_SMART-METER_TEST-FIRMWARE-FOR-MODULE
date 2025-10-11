@@ -1,0 +1,104 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Material {
+  id            Int            @id @default(autoincrement())
+  name          String         @unique
+  sku           String?        @unique
+  unit          String
+  stock         Float          @default(0)
+  reorderLevel  Float          @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  purchaseItems PurchaseItem[]
+  saleItems     SaleItem[]
+}
+
+model Supplier {
+  id        Int        @id @default(autoincrement())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  purchases Purchase[]
+}
+
+model Customer {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales     Sale[]
+}
+
+model Purchase {
+  id          Int             @id @default(autoincrement())
+  supplierId  Int
+  supplier    Supplier        @relation(fields: [supplierId], references: [id])
+  date        DateTime        @default(now())
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  items       PurchaseItem[]
+}
+
+model PurchaseItem {
+  id          Int       @id @default(autoincrement())
+  purchaseId  Int
+  materialId  Int
+  quantity    Float
+  unitPrice   Float     @default(0)
+  createdAt   DateTime  @default(now())
+
+  purchase    Purchase  @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  material    Material  @relation(fields: [materialId], references: [id])
+
+  @@index([purchaseId])
+  @@index([materialId])
+}
+
+model Sale {
+  id          Int        @id @default(autoincrement())
+  customerId  Int
+  customer    Customer   @relation(fields: [customerId], references: [id])
+  date        DateTime   @default(now())
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  items       SaleItem[]
+}
+
+model SaleItem {
+  id          Int       @id @default(autoincrement())
+  saleId      Int
+  materialId  Int
+  quantity    Float
+  unitPrice   Float     @default(0)
+  createdAt   DateTime  @default(now())
+
+  sale        Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  material    Material  @relation(fields: [materialId], references: [id])
+
+  @@index([saleId])
+  @@index([materialId])
+}
